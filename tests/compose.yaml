@@ -1,0 +1,5 @@
+services:
+  app:
+    environment:
+      SECREATE_INTEGRATION_REQUEST_TIMEOUT: 8s
+      SECREATE_INTEGRATION_ATTEMPT_LEASE: 12s

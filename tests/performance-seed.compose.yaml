@@ -1,0 +1,8 @@
+services:
+  app:
+    environment:
+      SECREATE_INTEGRATION_POLL: 5ms
+  emulator:
+    environment:
+      SECREATE_EMULATOR_EXECUTION_POLL: 5ms
+      SECREATE_EMULATOR_NOTIFICATION_POLL: 5ms

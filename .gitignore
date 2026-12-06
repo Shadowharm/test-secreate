@@ -1,0 +1,9 @@
+.DS_Store
+.idea/
+.playwright-mcp/
+.env
+.env.*
+!.env.example
+target/
+node_modules/
+dist/

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Внешний эмулятор · Secreate</title>
+  <script type="module" src="/demo/panel.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f6f1;
+      --ink: #1d2724;
+      --muted: #4b5a55;
+      --line: #c6d0c8;
+      --accent: #165b45;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    main { max-width: 72rem; margin-inline: auto; padding: 2rem clamp(1rem, 4vw, 3rem); }
+    header { border-top: 4px solid var(--accent); padding-top: 1.25rem; margin-bottom: 1.5rem; }
+    h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0; line-height: 1.2; }
+    h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
+    h3 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+    p { margin: .5rem 0; }
+    .hint, dt { color: var(--muted); }
+    section, fieldset { border: 0; border-top: 1px solid var(--line); margin: 1.5rem 0; padding: 1rem 0 0; }
+    fieldset { min-width: 0; }
+    legend { padding: 0 .5rem 0 0; font-size: 1.25rem; font-weight: 700; }
+    .modes, .toolbar, .search-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+    .toolbar { justify-content: space-between; }
+    .toolbar h2 { margin: 0; }
+    .modes label { display: inline-flex; gap: .4rem; align-items: center; min-height: 2.75rem; }
+    input, button { font: inherit; }
+    input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+    input[type="search"], button { min-height: 2.75rem; border: 1px solid var(--accent); border-radius: .25rem; padding: .45rem .7rem; }
+    input[type="search"] { flex: 1 1 22rem; min-width: 0; background: #fff; }
+    button { color: var(--accent); background: transparent; cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; }
+    button:disabled { opacity: .65; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    label[for="operation-id"] { display: block; margin: .75rem 0 .25rem; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem 1rem; margin: 1rem 0; }
+    dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .table { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .55rem .65rem .55rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+    td:first-child { overflow-wrap: anywhere; }
+    time { white-space: nowrap; }
+    a { color: var(--accent); }
+    .error { color: #962e20; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Внешний эмулятор</h1>
+    <p class="hint">Журнал обмена и исполнения из PostgreSQL эмулятора.</p>
+  </header>
+
+  <fieldset id="modes" disabled>
+    <legend>Режимы сбоя</legend>
+    <div class="modes">
+      <label><input type="checkbox" name="unavailable"> Приём недоступен</label>
+      <label><input type="checkbox" name="loseResponse"> Потеря ответа</label>
+      <label><input type="checkbox" name="delayNotification"> Задержка уведомления на 90 с</label>
+      <label><input type="checkbox" name="repeatNotification"> Повтор уведомления</label>
+      <label><input type="checkbox" name="failExecution"> Ошибка исполнения</label>
+    </div>
+    <p id="mode-status" role="status"></p>
+  </fieldset>
+
+  <section aria-labelledby="search-title">
+    <h2 id="search-title">Найти операцию</h2>
+    <form id="search-form">
+      <label for="operation-id">ID операции</label>
+      <div class="search-row">
+        <input id="operation-id" type="search" required spellcheck="false" autocomplete="off">
+        <button class="primary" type="submit">Найти</button>
+      </div>
+    </form>
+    <p id="search-status" role="status"></p>
+
+    <article id="operation" hidden>
+      <h3 id="operation-title" tabindex="-1">Карточка операции</h3>
+      <dl id="operation-fields"></dl>
+      <h3>Доставка уведомления</h3>
+      <dl id="notification-fields"></dl>
+      <button id="replay" type="button">Отправить результат ещё раз</button>
+      <p id="replay-status" role="status"></p>
+      <h3>Журнал приёмов</h3>
+      <div class="table">
+        <table aria-label="Журнал приёмов">
+          <thead><tr><th scope="col">ID попытки</th><th scope="col">Время (UTC)</th><th scope="col">Исход</th></tr></thead>
+          <tbody id="receipts"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="recent-title">
+    <div class="toolbar">
+      <h2 id="recent-title">Последние операции</h2>
+      <button id="refresh" type="button">Обновить</button>
+    </div>
+    <p id="recent-status" role="status">Загрузка…</p>
+    <div class="table" id="recent-table" hidden>
+      <table aria-labelledby="recent-title">
+        <thead><tr><th scope="col">ID операции</th><th scope="col">Партия</th><th scope="col">Состояние</th><th scope="col">Время (UTC)</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>
